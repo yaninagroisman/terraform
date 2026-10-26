@@ -1,7 +1,8 @@
 # Cleanup hook for `terraform destroy`.
 #
-# The ALBs (and their security groups) for weather.<domain> and argocd.<domain> are created by the
-# AWS Load Balancer Controller from Ingress objects, not by Terraform. They must be deleted while
+# The ALB (and its security groups) for weather.<domain> is created by the AWS Load Balancer
+# Controller from an Ingress, not by Terraform; argocd-server is attached to the Terraform
+# Developer ALB through a TargetGroupBinding that also needs the controller to be released. They must be deleted while
 # Argo CD and the controller are still running, otherwise the VPC, the subnets, the ACM
 # certificates and the backend security group cannot be deleted (DependencyViolation /
 # ResourceInUse), and the Argo CD Application stays stuck on its finalizer.
