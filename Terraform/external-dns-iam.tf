@@ -41,8 +41,9 @@ resource "aws_iam_role_policy" "external_dns" {
         Resource = data.aws_route53_zone.main.arn
         Condition = {
           "ForAllValues:StringEquals" = {
-                        "route53:ChangeResourceRecordSetsNormalizedRecordNames" = flatten([
-              for h in ["weather", "argocd"] : [
+            # only weather.<domain>; argocd. is now a Terraform record on the Developer ALB
+            "route53:ChangeResourceRecordSetsNormalizedRecordNames" = flatten([
+              for h in ["weather"] : [
                 "${h}.${trimsuffix(var.domain_name, ".")}",
                 "external-dns-a-${h}.${trimsuffix(var.domain_name, ".")}",
                 "external-dns-aaaa-${h}.${trimsuffix(var.domain_name, ".")}",

@@ -35,3 +35,21 @@ output "argocd_certificate_arn" {
 output "weather_certificate_arn" {
   value = aws_acm_certificate_validation.weather.certificate_arn
 }
+
+output "gitlab_url" {
+  description = "GitLab web UI and Git over HTTPS (git clone https://git.<domain>/<group>/<project>.git)"
+  value       = "https://git.${var.domain_name}"
+}
+
+output "weather_app_log_group" {
+  description = "CloudWatch log group with all weather-app pod logs"
+  value       = aws_cloudwatch_log_group.weather_app.name
+}
+
+output "log_forwarder_function" {
+  value = aws_lambda_function.log_forwarder.function_name
+}
+
+output "log_forwarder_dlq_url" {
+  value = aws_sqs_queue.log_forwarder_dlq.url
+}

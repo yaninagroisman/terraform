@@ -87,3 +87,35 @@ variable "slack_webhook_secret_name" {
   type        = string
   default     = "infinity-weather/slack-webhook-url"
 }
+
+# ---------- Logging: EKS -> Fluent Bit -> CloudWatch -> Lambda -> Make -> Discord ----------
+
+variable "logs_retention_days" {
+  description = "Retention of the weather-app and log-forwarder log groups"
+  type        = number
+  default     = 7
+}
+
+variable "make_webhook_secret_name" {
+  description = "Secrets Manager secret (created manually, plain text) with the Make webhook URL"
+  type        = string
+  default     = "infinity-weather/make-webhook-url"
+}
+
+variable "log_forwarder_reserved_concurrency" {
+  description = "Reserved concurrency of the log forwarder Lambda; null = none, 1 = one batch at a time"
+  type        = number
+  default     = null
+}
+
+variable "log_forwarder_replay_enabled" {
+  description = "Temporarily true to re-send everything in the log forwarder DLQ"
+  type        = bool
+  default     = false
+}
+
+variable "logging_alert_email" {
+  description = "Email for logging pipeline alarms (empty = alarms without email)"
+  type        = string
+  default     = ""
+}

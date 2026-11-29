@@ -65,28 +65,26 @@ resource "helm_release" "argocd" {
     dex            = { enabled = false }
     notifications  = { enabled = false }
     applicationSet = { enabled = false }
-    server = {
-      ingress = {
-        enabled          = true
-        ingressClassName = "alb"
-        hostname         = "argocd.${var.domain_name}"
-        annotations = {
-          "alb.ingress.kubernetes.io/scheme"           = "internet-facing"
-          "alb.ingress.kubernetes.io/target-type"      = "ip"
-          "alb.ingress.kubernetes.io/listen-ports"     = "[{\"HTTPS\":443}]"
-          "alb.ingress.kubernetes.io/certificate-arn"  = aws_acm_certificate_validation.argocd.certificate_arn
-          "alb.ingress.kubernetes.io/backend-protocol" = "HTTP"
-          "alb.ingress.kubernetes.io/healthcheck-path" = "/healthz"
-          "alb.ingress.kubernetes.io/inbound-cidrs"    = join(",", var.admin_cidrs)
-          "external-dns.alpha.kubernetes.io/hostname"  = "argocd.${var.domain_name}"
-        }
+    # No Ingress (that would create a third ALB): argocd-server is published on the Developer ALB.
+    # This TargetGroupBinding tells the AWS Load Balancer Controller to register the argocd-server
+    # pod IPs in the Terraform target group (argocd-alb.tf) and to keep them up to date.
+    extraObjects = [{
+      apiVersion = "elbv2.k8s.aws/v1beta1"
+      kind       = "TargetGroupBinding"
+      metadata = {
+        name      = "argocd-server"
+        namespace = "argocd"
       }
-    }
+      spec = {
+        serviceRef     = { name = "argocd-server", port = 80 } # Service port 80 -> container 8080
+        targetGroupARN = aws_lb_target_group.argocd.arn
+        targetType     = "ip"
+      }
+    }]
   })]
 
   depends_on = [
-    helm_release.aws_load_balancer_controller,
-    aws_acm_certificate_validation.argocd,
+    helm_release.aws_load_balancer_controller, # TargetGroupBinding CRD and its webhook
   ]
 }
 
@@ -121,9 +119,9 @@ resource "helm_release" "argocd_config" {
   })]
 
   depends_on = [
-    helm_release.argocd,                  # Application / AppProject CRDs
-    helm_release.secret_store,            # ClusterSecretStore for the repository key
-    helm_release.external_dns,            # DNS record for weather.<domain>
+    helm_release.argocd,       # Application / AppProject CRDs
+    helm_release.secret_store, # ClusterSecretStore for the repository key
+    helm_release.external_dns, # DNS record for weather.<domain>
     aws_iam_role_policy.external_dns,
     aws_iam_role_policy.external_secrets, # ESO may read the repository key and the API key
   ]

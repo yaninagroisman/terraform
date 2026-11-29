@@ -43,14 +43,6 @@ moved {
   from = aws_vpc_security_group_ingress_rule.developer_alb_https_home
   to   = aws_vpc_security_group_ingress_rule.developer_alb_https["1"]
 }
-moved {
-  from = aws_vpc_security_group_ingress_rule.git_nlb_ssh_from_office
-  to   = aws_vpc_security_group_ingress_rule.git_nlb_ssh["0"]
-}
-moved {
-  from = aws_vpc_security_group_ingress_rule.git_nlb_ssh_from_home
-  to   = aws_vpc_security_group_ingress_rule.git_nlb_ssh["1"]
-}
 
 resource "aws_vpc_security_group_ingress_rule" "developer_alb_https" {
   for_each          = local.admin_cidrs_by_index
@@ -61,7 +53,7 @@ resource "aws_vpc_security_group_ingress_rule" "developer_alb_https" {
   ip_protocol = "tcp"
 
   cidr_ipv4   = each.value
-  description = "HTTPS to GitLab and Jenkins from an admin network"
+  description = "HTTPS to GitLab, Jenkins, Grafana and Argo CD from an admin network"
 }
 resource "aws_vpc_security_group_egress_rule" "developer_alb_out" {
   security_group_id = aws_security_group.developer_alb.id
@@ -105,44 +97,6 @@ resource "aws_vpc_security_group_egress_rule" "jenkins_out" {
   cidr_ipv4   = "0.0.0.0/0"
 }
 
-resource "aws_vpc_security_group_ingress_rule" "gitlab_ssh_from_nlb" {
-  security_group_id = aws_security_group.gitlab.id
-
-  from_port   = 2222
-  to_port     = 2222
-  ip_protocol = "tcp"
-
-  referenced_security_group_id = aws_security_group.git_nlb.id
-}
-resource "aws_security_group" "git_nlb" {
-  name        = "${var.project_name}-git-nlb-sg"
-  description = "Security group for Git SSH NLB"
-  vpc_id      = module.network.vpc_id
-
-  tags = {
-    Name = "${var.project_name}-git-nlb-sg"
-  }
-}
-resource "aws_vpc_security_group_ingress_rule" "git_nlb_ssh" {
-  for_each          = local.admin_cidrs_by_index
-  security_group_id = aws_security_group.git_nlb.id
-
-  from_port   = 22
-  to_port     = 22
-  ip_protocol = "tcp"
-
-  cidr_ipv4   = each.value
-  description = "Git over SSH from an admin network"
-}
-resource "aws_vpc_security_group_egress_rule" "git_nlb_to_gitlab" {
-  security_group_id = aws_security_group.git_nlb.id
-
-  from_port   = 2222
-  to_port     = 2222
-  ip_protocol = "tcp"
-
-  referenced_security_group_id = aws_security_group.gitlab.id
-}
 resource "aws_vpc_security_group_ingress_rule" "gitlab_ssh_from_jenkins" {
   security_group_id = aws_security_group.gitlab.id
 
